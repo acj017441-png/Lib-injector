@@ -39,58 +39,53 @@ private:
         std::string config_path = std::string(MODULE_DIR) + "/config.txt";
         std::string config = read_file(config_path);
         if (config.empty()) {
-            LOGD("config.txt empty or missing");
+            LOGE("config.txt is EMPTY or UNREADABLE at %s", config_path.c_str());
             return;
         }
         std::istringstream stream(config);
         std::string line;
-        int loaded = 0;
         while (std::getline(stream, line)) {
             line = trim(line);
-            if (line.empty()) continue;
-            if (line[0] != '/') {
-                LOGD("Skipping relative path: %s", line.c_str());
-                continue;
-            }
-            LOGD("Loading: %s", line.c_str());
+            if (line.empty() || line[0] != '/') continue;
+            
+            LOGD("dlopen -> %s", line.c_str());
             void* handle = dlopen(line.c_str(), RTLD_NOW | RTLD_GLOBAL);
             if (handle) {
-                LOGD("Success: %s", line.c_str());
-                loaded++;
+                LOGD("dlopen SUCCESS -> %s", line.c_str());
             } else {
-                LOGE("Failed: %s | %s", line.c_str(), dlerror());
+                LOGE("dlopen FAILED -> %s | err: %s", line.c_str(), dlerror());
             }
         }
-        LOGD("Injection done. %d lib(s) loaded", loaded);
     }
 
 public:
     void onLoad(Api* api_, JNIEnv* env_) override {
         api = api_;
         env = env_;
-        LOGD("onLoad called");
+        LOGD("onLoad() called");
     }
 
     void preAppSpecialize(AppSpecializeArgs* args) override {
         if (!args->nice_name) return;
+
         const char* proc = env->GetStringUTFChars(args->nice_name, nullptr);
         std::string proc_str(proc);
         env->ReleaseStringUTFChars(args->nice_name, proc);
-        std::string target_path = std::string(MODULE_DIR) + "/target.txt";
-        target_pkg = trim(read_file(target_path));
-        if (target_pkg.empty()) {
-            LOGD("No target package set");
-            return;
-        }
+
+        target_pkg = trim(read_file(std::string(MODULE_DIR) + "/target.txt"));
+
+        if (target_pkg.empty()) return;
+
+        // Log only target match to avoid spam, or add full log for debugging
         if (proc_str == target_pkg || proc_str.rfind(target_pkg + ":", 0) == 0) {
             is_target = true;
-            LOGD("Target matched: %s", proc_str.c_str());
+            LOGD("MATCH! Target process: %s", proc_str.c_str());
         }
     }
 
     void postAppSpecialize(const AppSpecializeArgs*) override {
         if (!is_target) return;
-        LOGD("Injecting into target process");
+        LOGD("Running postAppSpecialize for target");
         load_libs();
     }
 };

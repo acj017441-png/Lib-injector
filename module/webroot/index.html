@@ -12,6 +12,7 @@
             <h1>Lib Injector</h1>
             <p class="sub">Zygisk module · WebUI</p>
         </header>
+
         <section class="card">
             <h2>Target Package</h2>
             <p class="hint">Package name of the app to inject into.</p>
@@ -22,12 +23,14 @@
             </div>
             <p id="currentTarget" class="status"></p>
         </section>
+
         <section class="card">
             <h2>Libraries</h2>
             <p class="hint">.so files loaded into the target process on launch.</p>
             <div id="libList"></div>
             <button class="primary full" onclick="addLibrary()">+ Add Library</button>
         </section>
+
         <section class="card">
             <h2>Actions</h2>
             <div class="row">
@@ -36,8 +39,10 @@
             </div>
             <p class="hint mt">Restart the target app after saving.</p>
         </section>
+
         <p id="log" class="log"></p>
     </div>
+
     <input type="file" id="filePicker" accept=".so" style="display:none">
     <script src="script.js"></script>
 </body>
