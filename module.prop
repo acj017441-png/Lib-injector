@@ -1,0 +1,6 @@
+id=libinjector
+name=Lib Injector
+version=v1.0
+versionCode=1
+author=DOTBHAI
+description=Zygisk lib injector with WebUI file picker.

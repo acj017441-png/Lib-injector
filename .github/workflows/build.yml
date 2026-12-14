@@ -1,0 +1,62 @@
+name: Build Lib Injector Module
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r26b
+          add-to-path: true
+
+      - name: Build zygisk .so
+        run: |
+          cd module
+          ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./jni/Android.mk NDK_APPLICATION_MK=./jni/Application.mk
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+
+      - name: Stage module files
+        run: |
+          mkdir -p stage/zygisk
+          mkdir -p stage/webroot
+          cp module.prop stage/
+          cp customize.sh stage/
+          cp module/webroot/* stage/webroot/
+          # rename the compiled .so to arm64-v8a.so
+          if [ -f module/libs/arm64-v8a/libinjector.so ]; then
+            cp module/libs/arm64-v8a/libinjector.so stage/zygisk/arm64-v8a.so
+          else
+            echo "compiled .so not found, listing:"
+            find module/libs -type f
+            exit 1
+          fi
+
+      - name: Zip module
+        run: |
+          cd stage
+          zip -r ../libinjector.zip .
+          cd ..
+          ls -la libinjector.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libinjector-module
+          path: libinjector.zip
